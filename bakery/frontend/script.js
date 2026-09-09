@@ -1,7 +1,9 @@
 // The frontend talks to the backend at this address.
 // Since the backend container publishes port 5000 to your laptop,
 // your browser (running on your laptop, not inside Docker) reaches it via localhost.
-const API_URL = 'http://localhost:5000';
+const API_URL = window.location.hostname.includes('github.dev')
+  ? window.location.origin.replace('-8080.', '-5000.')
+  : 'http://localhost:5000';
 
 const productsDiv = document.getElementById('products');
 const productSelect = document.getElementById('productId');
