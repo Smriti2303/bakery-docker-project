@@ -1,0 +1,113 @@
+version: '3.8'
+
+services:
+
+  # PostgreSQL database
+  postgres:
+    image: postgres:16-alpine
+    container_name: bakery_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: bakery_user
+      POSTGRES_PASSWORD: bakery_pass
+      POSTGRES_DB: bakery_db
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bakery_user -d bakery_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - bakery_network
+
+  # RabbitMQ message queue (with management dashboard)
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    container_name: bakery_rabbitmq
+    restart: unless-stopped
+    ports:
+      - "5672:5672"    # used by backend/worker to send/receive messages
+      - "15672:15672"  # web dashboard
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+    networks:
+      - bakery_network
+
+  # Backend API
+  backend:
+    build: ./backend
+    container_name: bakery_backend
+    restart: unless-stopped
+    environment:
+      DB_HOST: postgres
+      DB_USER: bakery_user
+      DB_PASSWORD: bakery_pass
+      DB_NAME: bakery_db
+      RABBITMQ_URL: amqp://rabbitmq
+      PORT: 5000
+    ports:
+      - "5000:5000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O- http://localhost:5000/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - bakery_network
+
+  # Worker service - processes orders from RabbitMQ
+  worker:
+    build: ./worker
+    container_name: bakery_worker
+    restart: unless-stopped
+    environment:
+      DB_HOST: postgres
+      DB_USER: bakery_user
+      DB_PASSWORD: bakery_pass
+      DB_NAME: bakery_db
+      RABBITMQ_URL: amqp://rabbitmq
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - bakery_network
+
+  # Frontend - static website served by nginx
+  frontend:
+    build: ./frontend
+    container_name: bakery_frontend
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O-", "http://localhost:80"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - bakery_network
+
+# Named volume so PostgreSQL data survives container restarts
+volumes:
+  postgres_data:
+
+# All services communicate over this private Docker network
+networks:
+  bakery_network:
+    driver: bridge

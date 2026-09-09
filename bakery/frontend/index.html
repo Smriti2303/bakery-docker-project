@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Sunrise Bakery</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>🥐 Sunrise Bakery</h1>
+    <p>Fresh baked goods, ordered online.</p>
+  </header>
+
+  <main>
+    <section id="products-section">
+      <h2>Our Products</h2>
+      <div id="products" class="products-grid">Loading products...</div>
+    </section>
+
+    <section id="order-section">
+      <h2>Place an Order</h2>
+      <form id="order-form">
+        <label>Customer Name
+          <input type="text" id="customerName" required>
+        </label>
+        <label>Product
+          <select id="productId" required></select>
+        </label>
+        <label>Quantity
+          <input type="number" id="quantity" min="1" value="1" required>
+        </label>
+        <button type="submit">Place Order</button>
+      </form>
+      <div id="order-result"></div>
+    </section>
+
+    <section id="status-section">
+      <h2>Check Order Status</h2>
+      <form id="status-form">
+        <label>Order ID
+          <input type="number" id="orderIdInput" required>
+        </label>
+        <button type="submit">Check Status</button>
+      </form>
+      <div id="status-result"></div>
+    </section>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
