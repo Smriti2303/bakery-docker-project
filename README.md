@@ -8,6 +8,14 @@ Queue and process stock-constrained sample orders, reject insufficient inventory
 
 **Scope:** No live Node/SQL worker or actual order.
 
+## Engineering review: stock invariants
+
+- Queue a sample order within available stock, process it, and confirm that inventory decreases and the ledger records fulfillment.
+- Attempt an order larger than available stock. It should be rejected without consuming inventory.
+- Compare the exported ledger with the visible queue and stock totals. Run `node --test workbench/test.cjs` to examine the browser-workbench logic.
+
+This separates a repeatable stock-control demonstration from the original Node/SQL/Docker infrastructure. Concurrent-worker behavior and live database transactions are not established by the browser simulation.
+
 ## Visual preview
 
 [![Actual tested application interface](https://raw.githubusercontent.com/Smriti2303/smriti-portfolio/main/demos/lab/screenshots/bakery.jpg)](https://smriti2303.github.io/smriti-portfolio/demos/lab/?project=bakery)
